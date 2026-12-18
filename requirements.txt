@@ -1,0 +1,5 @@
+anthropic>=2.22
+google-genai>=3.11
+python-dotenv>=1.0
+sqlglot>=30
+pytest>=8
