@@ -19,6 +19,43 @@ question
   └─ 7. answer writer (same model, effort low)
 ```
 
+## Results
+
+Run on Google AI Studio's **free tier** (December 2026). Small model `gemini-3.5-flash-lite`,
+big model `gemini-4-hydrogen`, router `gemini-3.1-flash-lite`, thinking effort `medium`.
+
+**Small model alone, all 30 questions**
+
+| Question type | Correct | Mean time |
+|---|---|---|
+| Simple (single table) | 12 / 12 | 18.0 s |
+| Complex (joins, CTEs, window functions, ratios) | 13 / 13 | 11.1 s |
+| Guardrail (should be blocked) | 5 / 5 | 0.2 s |
+| **Total** | **30 / 30** | median 8.5 s |
+
+**Small vs big model on the 13 data questions both completed**
+
+The big-model run stopped after 16 questions (13 data questions plus 3 guardrail tests, all
+correct) when the free tier's limit of 20 `gemini-4-hydrogen` requests per day ran out.
+
+| | Small (`gemini-3.5-flash-lite`) | Big (`gemini-4-hydrogen`) |
+|---|---|---|
+| Correct | 13 / 13 | 13 / 13 |
+| Median time per question | 11.4 s | 186.6 s |
+| Cost at paid list prices | $0.011 | $0.076 (≈ 7× more) |
+
+**Routed mode (pilot):** two 5-question runs (2 simple, 2 complex, 1 off-topic) answered
+10 / 10 correctly, and the router chose the expected model for all 8 data questions.
+
+Caveats:
+- 30 hand-written questions on one synthetic database is a small benchmark, and the schema
+  and business rules are given to the model in its prompt; real databases are messier.
+- Free-tier latency is dominated by Google's queueing and retries (single big-model calls
+  ranged from 3 s to 452 s), so the time gap overstates the real difference. Accuracy and cost
+  are the reliable comparisons.
+- A full routed run is still to do; `python -m eval.run_eval --resume <run folder>` continues an
+  interrupted run.
+
 ## Setup
 
 ```bash
@@ -55,6 +92,7 @@ python -m eval.run_eval                     # 30 questions x 3 modes  (~$2-4)
 python -m eval.run_eval --modes routed --limit 5
 python -m eval.run_eval --judge             # also grade the written answers with the big model
 python -m eval.run_eval --no-answer         # measure SQL generation only
+python -m eval.run_eval --resume 20261217-003334   # continue an interrupted run
 ```
 
 Each run writes `results/<timestamp>/` containing `report.md` (headline table, latency by type,
